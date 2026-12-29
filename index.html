@@ -2386,13 +2386,14 @@ function flyHero(){
    '<div class="flload" role="status" aria-live="polite"><b>0%</b><span>'+esc(u("fly_load"))+'</span></div>'+
    '<div class="flbar" aria-hidden="true"><i></i></div><div class="flveil" aria-hidden="true"></div></div></section>';
 }
-/* 96 frames packed 8 to a sheet (2 across, 4 down), each frame framed by a 2px border of its own edge pixels; sizes in bytes for the percent counter */
-var FLYSETS={d:{fw:1280,fh:720,sizes:[1488988,1391720,1268510,1126836,976952,815464,635978,475470,355502,319648,363602,356354]},
-  m:{fw:960,fh:540,sizes:[913292,865908,809834,746028,644410,547522,434978,325302,246180,219540,247014,242034]}};
+/* 96 frames packed into sheets, 2 across, each frame framed by a 2px border of its own edge pixels; h: 1920x1080 for large screens, d: 1280x720 for laptops and phones; sizes in bytes for the percent counter */
+var FLYSETS={h:{fw:1920,fh:1080,per:4,sizes:[1176486,1156266,1128344,1101730,1072022,1022902,995540,922886,854686,796672,732916,656244,576956,511874,433744,359052,310202,276096,266220,282416,298832,298224,297174,286788]},
+  d:{fw:1280,fh:720,per:8,sizes:[1370060,1323126,1258222,1172452,1022812,871076,682304,500522,373186,338090,370166,365202]}};
 function flyStartLoad(){
   if(FLY.started)return;FLY.started=true;
-  var k=(window.innerWidth<=900||Math.min(window.innerWidth,window.innerHeight)<=600)?"m":"d",set=FLYSETS[k];
-  FLY.dir="frames/"+k+"/";FLY.fw=set.fw;FLY.fh=set.fh;FLY.sizes=set.sizes;flyPump();
+  var W=window.innerWidth,H=window.innerHeight,dpr=Math.min(window.devicePixelRatio||1,2),drawn=(W/H<0.9?W:Math.max(W,H*16/9))*dpr;
+  var k=drawn>1500?"h":"d",set=FLYSETS[k];
+  FLY.dir="frames/"+k+"/";FLY.fw=set.fw;FLY.fh=set.fh;FLY.PER=set.per;FLY.SH=set.sizes.length;FLY.sizes=set.sizes;flyPump();
 }
 function flyPump(){while(FLY.inflight<3&&FLY.next<FLY.SH)flyGet(FLY.next++);}
 function flyGet(k){
@@ -2421,7 +2422,7 @@ function flyReady(){if(FLY.ready)return;FLY.ready=true;FLY.readyAt=performance.n
 function flyLock(){
   if(FLY.ready||FLY.locked)return;FLY.locked=true;
   document.documentElement.classList.add("fllock");document.body.style.overflow="hidden";
-  clearTimeout(FLY.lockT);FLY.lockT=setTimeout(function(){if(!FLY.ready&&FLY.sok.filter(Boolean).length>=3)flyReady();flyUnlock();},8000);
+  clearTimeout(FLY.lockT);FLY.lockT=setTimeout(function(){if(!FLY.ready&&FLY.sok.filter(Boolean).length>=Math.ceil(FLY.SH/4))flyReady();flyUnlock();},8000);
 }
 function flyUnlock(){
   clearTimeout(FLY.lockT);if(!FLY.locked)return;FLY.locked=false;
